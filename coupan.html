@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>RajaRaniCoupon — Results (Static Demo)</title>
+  <style>
+    /* Reset + base */
+    :root{
+      --bg:#0f1724; --card:#0b1220; --accent:#ef7d00; --muted:#9aa4b2; --glass: rgba(255,255,255,0.03);
+      --success:#16a34a; --danger:#ef4444; --glass-2: rgba(255,255,255,0.02);
+      font-family:Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;background:linear-gradient(180deg,#071021 0%, #071734 60%); color:#dbe8f8}
+
+    .container{max-width:1100px;margin:28px auto;padding:20px}
+    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:52px;height:52px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#ffb86b);display:flex;align-items:center;justify-content:center;font-weight:700;color:#072433}
+    h1{margin:0;font-size:20px}
+    .sub{color:var(--muted);font-size:13px}
+
+    .controls{display:flex;gap:10px;align-items:center}
+    .btn{background:var(--accent);border:none;padding:9px 12px;border-radius:8px;color:#072433;font-weight:600;cursor:pointer}
+    .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted)}
+    .search{display:flex;gap:8px;align-items:center;background:var(--card);padding:8px;border-radius:10px}
+    .search input{background:transparent;border:none;color:inherit;padding:6px;outline:none;min-width:180px}
+
+    main{display:grid;grid-template-columns:1fr 360px;gap:18px}
+
+    /* Results card */
+    .card{background:linear-gradient(180deg,var(--card),var(--glass));border-radius:12px;padding:14px}
+    table{width:100%;border-collapse:collapse;font-size:14px}
+    thead th{color:var(--muted);text-align:left;padding:8px 6px;border-bottom:1px solid rgba(255,255,255,0.03)}
+    tbody td{padding:10px 6px;border-bottom:1px dashed rgba(255,255,255,0.02)}
+    .chip{display:inline-block;padding:6px 8px;border-radius:999px;background:var(--glass-2);font-size:13px;color:var(--muted)}
+    .result-num{font-weight:700;color:#fff;background:linear-gradient(90deg,#1f2937,#0f1724);padding:4px 8px;border-radius:6px}
+
+    /* Sidebar */
+    .sidebar .card{position:sticky;top:28px}
+    label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+    select,input[type=date]{width:100%;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.03);background:transparent;color:inherit}
+
+    /* admin */
+    .admin-section{margin-top:14px}
+    .admin-login{display:flex;gap:8px}
+    .small{font-size:13px;color:var(--muted)}
+
+    /* modals */
+    .overlay{position:fixed;inset:0;background:rgba(2,6,23,0.6);display:flex;align-items:center;justify-content:center}
+    .modal{width:520px;background:linear-gradient(180deg,#061122,#081427);border-radius:12px;padding:18px}
+    .modal h2{margin:0 0 8px}
+    .form-row{margin-bottom:10px}
+    .form-row input, .form-row select, .form-row textarea{width:100%;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.03);background:transparent;color:inherit}
+
+    /* responsive */
+    @media (max-width:980px){main{grid-template-columns:1fr} .sidebar{order:2}}
+
+    /* pagination */
+    .pagination{display:flex;gap:8px;align-items:center;margin-top:10px}
+    .pager{padding:6px 8px;border-radius:8px;background:transparent;border:1px solid rgba(255,255,255,0.03);cursor:pointer}
+
+    /* tiny helpers */
+    .muted{color:var(--muted)}
+    .flex{display:flex;align-items:center}
+    .space{height:10px}
+    .right{margin-left:auto}
+    .danger{background:var(--danger);color:#111}
+    .success{background:var(--success);color:#011}
+
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">RR</div>
+        <div>
+          <h1>RajaRaniCoupon — Results (Static Demo)</h1>
+          <div class="sub">Demo site: frontend-only with hardcoded & localStorage "backend"</div>
+        </div>
+      </div>
+      <div class="controls">
+        <div class="search card" style="padding:6px">
+          <svg width="18" height="18" viewBox="0 0 24 24" style="opacity:.8"><path fill="currentColor" d="M21 20l-5.6-5.6A7.5 7.5 0 1 0 20 21z"></path></svg>
+          <input id="globalSearch" placeholder="Search coupon, round, date..." />
+        </div>
+        <button id="loginBtn" class="btn">Admin Login</button>
+        <button id="exportBtn" class="btn ghost">Export CSV</button>
+      </div>
+    </header>
+
+    <main>
+      <section>
+        <div class="card">
+          <div style="display:flex;align-items:center;gap:12px;justify-content:space-between">
+            <div>
+              <div class="muted">Latest results</div>
+              <div style="font-size:18px;font-weight:700">Live draw board</div>
+            </div>
+            <div class="muted small">Showing <span id="resultCount">0</span> records</div>
+          </div>
+
+          <div style="margin-top:12px;overflow:auto;max-height:520px">
+            <table aria-label="results-table">
+              <thead>
+                <tr>
+                  <th style="width:120px">Draw Date</th>
+                  <th>Coupon Name</th>
+                  <th>Round</th>
+                  <th style="width:160px">Result</th>
+                  <th style="width:110px">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="resultsBody">
+                <!-- populated by JS -->
+              </tbody>
+            </table>
+          </div>
+
+          <div class="pagination" id="pagination"></div>
+        </div>
+
+        <div class="space"></div>
+
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <div>
+              <div class="muted">Archive</div>
+              <div style="font-weight:700">Past results</div>
+            </div>
+            <div class="muted small">Cached in localStorage</div>
+          </div>
+
+          <div style="margin-top:12px;">Use the filters on the right to narrow the archive.</div>
+        </div>
+      </section>
+
+      <aside class="sidebar">
+        <div class="card">
+          <label for="filterCoupon">Filter by coupon</label>
+          <select id="filterCoupon"><option value="">-- All coupons --</option></select>
+
+          <div style="height:10px"></div>
+
+          <label for="filterRound">Filter by round</label>
+          <select id="filterRound"><option value="">-- All rounds --</option></select>
+
+          <div style="height:10px"></div>
+
+          <label for="filterDate">Filter by date</label>
+          <input id="filterDate" type="date" />
+
+          <div style="height:12px"></div>
+          <div style="display:flex;gap:8px">
+            <button id="applyFilter" class="btn">Apply</button>
+            <button id="clearFilter" class="btn ghost">Clear</button>
+          </div>
+
+          <div class="admin-section">
+            <div style="height:12px"></div>
+            <div class="muted">Admin quick actions</div>
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <button id="openAdminPanel" class="btn ghost">Open Admin Panel</button>
+              <button id="simulateDraw" class="btn">Simulate Draw</button>
+            </div>
+            <div style="margin-top:8px;font-size:12px;color:var(--muted)">(Simulation appends fake draw — for demo only)</div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Modals and overlays -->
+  <div id="modalRoot"></div>
+
+  <script>
+    /**************
+     * Hardcoded "backend" data + simple persistence
+     * - This demo stores values in localStorage under key 'rr_draws_v1'
+     * - Admin credentials are hardcoded: username: admin, password: demo123
+     **************/
+
+    const STORAGE_KEY = 'rr_draws_v1';
+    const ADMIN_USER = { username: 'admin', password: 'demo123' };
+
+    // initial hardcoded draws (mimic the site you sent)
+    const initialDraws = [
+      { id: 1, coupon_name: 'RAJARANI', draw_date: '2025-11-29T09:00:00', draw_round: 'SUBAH', result_text: '12-05-37' },
+      { id: 2, coupon_name: 'RAJARANI', draw_date: '2025-11-29T13:30:00', draw_round: 'PAHLA DAW', result_text: '04-11-23' },
+      { id: 3, coupon_name: 'ROYAL', draw_date: '2025-11-28T18:00:00', draw_round: 'NIGHT', result_text: '07-21-33' },
+      { id: 4, coupon_name: 'MILLENIUM', draw_date: '2025-11-27T08:00:00', draw_round: 'SUBAH', result_text: '15-16-18' },
+      { id: 5, coupon_name: 'RAJARANI', draw_date: '2025-11-26T13:30:00', draw_round: 'SUBAH', result_text: '09-30-41' }
+    ];
+
+    // load or init
+    function loadDraws(){
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(!raw){ localStorage.setItem(STORAGE_KEY, JSON.stringify(initialDraws)); return initialDraws.slice(); }
+      try{ return JSON.parse(raw); }catch(e){ localStorage.setItem(STORAGE_KEY, JSON.stringify(initialDraws)); return initialDraws.slice(); }
+    }
+    function saveDraws(list){ localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); }
+
+    // simple in-memory state
+    let draws = loadDraws();
+    let currentUser = null; // set on login
+
+    // UI references
+    const resultsBody = document.getElementById('resultsBody');
+    const resultCount = document.getElementById('resultCount');
+    const filterCoupon = document.getElementById('filterCoupon');
+    const filterRound = document.getElementById('filterRound');
+    const filterDate = document.getElementById('filterDate');
+    const applyFilter = document.getElementById('applyFilter');
+    const clearFilter = document.getElementById('clearFilter');
+    const globalSearch = document.getElementById('globalSearch');
+    const loginBtn = document.getElementById('loginBtn');
+    const openAdminPanel = document.getElementById('openAdminPanel');
+    const simulateDraw = document.getElementById('simulateDraw');
+    const exportBtn = document.getElementById('exportBtn');
+    const paginationEl = document.getElementById('pagination');
+
+    // pagination
+    const PAGE_SIZE = 6; let currentPage = 1; let activeFilter = {};
+
+    // utilities
+    function fmtDateISO(d){ const dt = new Date(d); return dt.toLocaleString(); }
+    function uid(){ return Math.floor(Math.random()*900000)+Date.now()%1000; }
+
+    // populate filter selects
+    function buildFilterOptions(){
+      const coupons = Array.from(new Set(draws.map(x=>x.coupon_name))).sort();
+      const rounds = Array.from(new Set(draws.map(x=>x.draw_round))).sort();
+      filterCoupon.innerHTML = '<option value="">-- All coupons --</option>' + coupons.map(c=>`<option value="${c}">${c}</option>`).join('');
+      filterRound.innerHTML = '<option value="">-- All rounds --</option>' + rounds.map(r=>`<option value="${r}">${r}</option>`).join('');
+    }
+
+    // rendering
+    function applyFiltersAndSearch(){
+      const q = (globalSearch.value || '').trim().toLowerCase();
+      const {coupon, round, date} = activeFilter;
+      let list = draws.slice().sort((a,b)=> new Date(b.draw_date)-new Date(a.draw_date));
+      if(coupon) list = list.filter(x=>x.coupon_name===coupon);
+      if(round) list = list.filter(x=>x.draw_round===round);
+      if(date) list = list.filter(x=>x.draw_date.startsWith(date));
+      if(q){ list = list.filter(x=> [x.coupon_name, x.draw_round, x.result_text, x.draw_date].join(' ').toLowerCase().includes(q)); }
+      return list;
+    }
+
+    function render(){
+      const list = applyFiltersAndSearch();
+      resultCount.textContent = list.length;
+
+      // pagination
+      const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+      if(currentPage>pages) currentPage = pages;
+      const start = (currentPage-1)*PAGE_SIZE; const pageList = list.slice(start, start+PAGE_SIZE);
+
+      resultsBody.innerHTML = pageList.map(d=>`
+        <tr>
+          <td>${fmtDateISO(d.draw_date)}</td>
+          <td><div class="chip">${d.coupon_name}</div></td>
+          <td>${d.draw_round}</td>
+          <td><span class="result-num">${d.result_text}</span></td>
+          <td>
+            <div style="display:flex;gap:8px">
+              <button class="btn ghost" onclick="viewDetail(${d.id})">View</button>
+              ${currentUser?`<button class='btn' onclick="editDraw(${d.id})">Edit</button><button class='btn danger' onclick="deleteDraw(${d.id})">Delete</button>`:''}
+            </div>
+          </td>
+        </tr>
+      `).join('');
+
+      // render pagination controls
+      paginationEl.innerHTML = '';
+      if(pages>1){
+        const prev = document.createElement('button'); prev.className='pager'; prev.textContent='Prev'; prev.disabled = currentPage===1; prev.onclick = ()=>{ currentPage--; render(); };
+        const next = document.createElement('button'); next.className='pager'; next.textContent='Next'; next.disabled = currentPage===pages; next.onclick = ()=>{ currentPage++; render(); };
+        paginationEl.appendChild(prev);
+        const pageInfo = document.createElement('div'); pageInfo.style.marginLeft='8px'; pageInfo.textContent=`Page ${currentPage} / ${pages}`; paginationEl.appendChild(pageInfo);
+        paginationEl.appendChild(next);
+      }
+
+      buildFilterOptions();
+    }
+
+    // modal helpers
+    function showModal(html){
+      const root = document.getElementById('modalRoot');
+      root.innerHTML = `<div class="overlay"> <div class="modal"> ${html} </div></div>`;
+    }
+    function closeModal(){ document.getElementById('modalRoot').innerHTML=''; }
+
+    // view detail
+    window.viewDetail = function(id){
+      const d = draws.find(x=>x.id===id); if(!d) return;
+      showModal(`
+        <h2>Draw detail</h2>
+        <div class="muted">${fmtDateISO(d.draw_date)}</div>
+        <div style="height:12px"></div>
+        <div><strong>Coupon:</strong> ${d.coupon_name}</div>
+        <div><strong>Round:</strong> ${d.draw_round}</div>
+        <div style="height:8px"></div>
+        <div><strong>Result:</strong> <span class="result-num">${d.result_text}</span></div>
+        <div style="height:12px"></div>
+        <div style="display:flex;gap:8px;justify-content:flex-end">
+          <button class="btn ghost" onclick="closeModal()">Close</button>
+        </div>
+      `);
+    }
+
+    // admin: login
+    loginBtn.addEventListener('click', ()=>{
+      showModal(`
+        <h2>Admin login</h2>
+        <div class="form-row"><input id="loginUser" placeholder="username" /></div>
+        <div class="form-row"><input id="loginPass" placeholder="password" type="password" /></div>
+        <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" id="doLogin">Login</button><button class="btn ghost" onclick="closeModal()">Cancel</button></div>
+        <div style="height:8px" class="muted small">Hint: username <strong>admin</strong> / password <strong>demo123</strong></div>
+      `);
+      document.getElementById('doLogin').onclick = function(){
+        const u = document.getElementById('loginUser').value.trim();
+        const p = document.getElementById('loginPass').value.trim();
+        if(u===ADMIN_USER.username && p===ADMIN_USER.password){ currentUser = {username:u}; closeModal(); loginBtn.textContent='Admin: '+u; loginBtn.classList.add('success'); render(); alert('Logged in as admin (demo mode)'); }
+        else alert('Invalid credentials (demo)');
+      }
+    });
+
+    // open admin panel
+    openAdminPanel.addEventListener('click', ()=>{
+      if(!currentUser){ alert('Please login as admin first'); return; }
+      showAdminPanel();
+    });
+
+    function showAdminPanel(){
+      showModal(`
+        <h2>Admin panel</h2>
+        <div class="form-row"><label>Coupon name</label><input id="a_coupon" /></div>
+        <div class="form-row"><label>Round</label><input id="a_round" /></div>
+        <div class="form-row"><label>Draw date & time</label><input id="a_date" type="datetime-local" /></div>
+        <div class="form-row"><label>Result text</label><input id="a_result" /></div>
+        <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" id="saveDraw">Save</button><button class="btn ghost" onclick="closeModal()">Close</button></div>
+      `);
+      document.getElementById('saveDraw').onclick = function(){
+        const c = document.getElementById('a_coupon').value.trim();
+        const r = document.getElementById('a_round').value.trim();
+        const d = document.getElementById('a_date').value;
+        const res = document.getElementById('a_result').value.trim();
+        if(!c||!r||!d||!res){ alert('Please fill all fields'); return; }
+        const newDraw = { id: uid(), coupon_name:c, draw_round:r, draw_date:new Date(d).toISOString(), result_text:res };
+        draws.push(newDraw); saveDraws(draws); closeModal(); render(); alert('Saved new draw');
+      }
+    }
+
+    // edit draw
+    window.editDraw = function(id){
+      if(!currentUser){ alert('Admin only'); return; }
+      const d = draws.find(x=>x.id===id); if(!d) return;
+      showModal(`
+        <h2>Edit draw</h2>
+        <div class="form-row"><label>Coupon name</label><input id="e_coupon" value="${d.coupon_name}" /></div>
+        <div class="form-row"><label>Round</label><input id="e_round" value="${d.draw_round}" /></div>
+        <div class="form-row"><label>Draw date & time</label><input id="e_date" type="datetime-local" value="${new Date(d.draw_date).toISOString().slice(0,16)}" /></div>
+        <div class="form-row"><label>Result text</label><input id="e_result" value="${d.result_text}" /></div>
+        <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" id="updateDraw">Update</button><button class="btn ghost" onclick="closeModal()">Cancel</button></div>
+      `);
+      document.getElementById('updateDraw').onclick = function(){
+        const c = document.getElementById('e_coupon').value.trim();
+        const r = document.getElementById('e_round').value.trim();
+        const dt = document.getElementById('e_date').value;
+        const res = document.getElementById('e_result').value.trim();
+        if(!c||!r||!dt||!res){ alert('Please fill all fields'); return; }
+        d.coupon_name = c; d.draw_round = r; d.draw_date = new Date(dt).toISOString(); d.result_text = res;
+        saveDraws(draws); closeModal(); render(); alert('Draw updated');
+      }
+    }
+
+    // delete
+    window.deleteDraw = function(id){ if(!confirm('Delete this draw?')) return; draws = draws.filter(x=>x.id!==id); saveDraws(draws); render(); }
+
+    // filters
+    applyFilter.addEventListener('click', ()=>{
+      activeFilter = { coupon: filterCoupon.value || null, round: filterRound.value || null, date: filterDate.value || null };
+      currentPage = 1; render();
+    });
+    clearFilter.addEventListener('click', ()=>{ filterCoupon.value=''; filterRound.value=''; filterDate.value=''; activeFilter={}; currentPage=1; render(); });
+
+    // search
+    globalSearch.addEventListener('input', ()=>{ currentPage=1; render(); });
+
+    // simulate draw (admin only)
+    simulateDraw.addEventListener('click', ()=>{
+      if(!currentUser){ alert('Login as admin to simulate'); return; }
+      // create a fake draw
+      const names = ['RAJARANI','ROYAL','MILLENIUM','DELUXE','SILVER'];
+      const rounds = ['SUBAH','PAHLA DAW','NIGHT','EVENING','DUSRA'];
+      const n = names[Math.floor(Math.random()*names.length)];
+      const r = rounds[Math.floor(Math.random()*rounds.length)];
+      const res = `${Math.floor(Math.random()*50).toString().padStart(2,'0')}-${Math.floor(Math.random()*50).toString().padStart(2,'0')}-${Math.floor(Math.random()*50).toString().padStart(2,'0')}`;
+      const newDraw = { id: uid(), coupon_name:n, draw_round:r, draw_date: new Date().toISOString(), result_text:res };
+      draws.push(newDraw); saveDraws(draws); render(); alert('Simulated draw added');
+    });
+
+    // export CSV
+    exportBtn.addEventListener('click', ()=>{
+      const list = applyFiltersAndSearch();
+      if(!list.length){ alert('No data to export'); return; }
+      const rows = [ ['id','coupon_name','draw_date','draw_round','result_text'], ...list.map(x=>[x.id,x.coupon_name,x.draw_date,x.draw_round,x.result_text]) ];
+      const csv = rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv],{type:'text/csv'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href=url; a.download='rajarani_results.csv'; a.click(); URL.revokeObjectURL(url);
+    });
+
+    // basic keyboard shortcut: Ctrl+K to focus search
+    window.addEventListener('keydown', (e)=>{ if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='k'){ e.preventDefault(); globalSearch.focus(); } });
+
+    // initial render
+    buildFilterOptions(); render();
+
+    // Expose small debug console
+    window._RR = { reload: ()=>{ draws = loadDraws(); render(); }, dumps: ()=>draws };
+
+  </script>
+</body>
+</html>
